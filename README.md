@@ -2,7 +2,7 @@
 page_type: sample
 languages:
 - cpp
-- python
+- csharp
 products:
 - m365
 - office-365
@@ -29,25 +29,26 @@ This sample application illustrates using the MIP File API to list labels, apply
 ### Prerequisites
 
 - Visual Studio 2022 or later with Visual C++ development features installed
-- Python 3+ installed and in the system path
+- .NET 8 runtime
 
 ### Sample Setup
 
 In Visual Studio 2022:
 
+1. Select the **x64** solution platform.
 1. Right-click the project and select **Manage NuGet Packages**
 2. On the **Browse** tab, search for *Microsoft.InformationProtection.File*
-3. Select the package and click **Install**
+3. Select version **1.18.124** (or latest 1.18.x), then click **Install**
 
-### Create an Azure AD App Registration
+### Create a Microsoft Entra ID App Registration
 
-Authentication against the Azure AD tenant requires creating a native application registration. The client ID created in this step is used in a later step to generate an OAuth2 token.
+Authentication against the Microsoft Entra ID tenant requires creating a native application registration. The client ID created in this step is used in a later step to generate an OAuth2 token.
 
 > Skip this step if you've already created a registration for previous sample. You may continue to use that client ID.
 
-1. Go to https://portal.azure.com and log in as a global admin.
-   > Your tenant may permit standard users to register applications. If you aren't a global admin, you can attempt these steps, but may need to work with a tenant administrator to have an application registered or be granted access to register applications.
-2. Select Azure Active Directory, then **App Registrations** on the left side menu.
+1. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com) as at least an [Application Developer](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app#prerequisites).
+   > If app registration is restricted in your tenant, a custom role can also grant the required `microsoft.directory/applications/createAsOwner` or `microsoft.directory/applications/create` permission. See [Custom role permissions for app registration](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/custom-available-permissions) for details.
+2. Select **Entra ID**, then **App registrations** on the left side menu.
 3. Select **New registration**
 4. For name, enter **MipSdk-Sample-Apps**
 5. Under **Supported account types** set **Accounts in this organizational directory only**
@@ -75,18 +76,15 @@ The **Application registration** screen should now be displaying your new applic
 1. Select **Authentication**.
 2. Select **Add a platform**.
 3. Select **Mobile and desktop applications**
-4. Select the default native client redirect URI, which should look similar to **https://login.microsoftonline.com/common/oauth2/nativeclient**.
-5. Under **Advanced settings** set **Treat as a public client** to **yes**.
-   > This is required only for the MIP SDK sample apps using MSAL for Python.
-6. Select **configure** and be sure to save and changes if required. 
+4. Add the default native client redirect URI **http://localhost**.
+5. Under **Settings** set **Allow public client flows** to **Enabled**.
+6. Click **Save**.
 
-### Update Client ID, Username, and Password
+### Update Client ID and Username
 
 1. Open up **main.cpp**.
-2. Replace **YOUR CLIENT ID HERE** with the client ID copied from the AAD App Registration.
-3. Find the tokens for **YOUR USERNAME HERE** and **YOUR PASSWORD HERE** and insert test user credentials. 
-
-> DO NOT hard code a production username and password.
+2. Replace **YOUR CLIENT ID** with the client ID copied from the app registration.
+3. Replace **YOUR TEST USERNAME** with a test user identifier. This value is used as the engine identity and as an MSAL login hint.
 
 ## Run the Sample
 
@@ -97,6 +95,29 @@ Press F5 to run the sample. The console application will start and after a brief
 - Next, the app asks for a path to a file. Enter the path to an Office document or PDF file.
 - Finally, the app will display the name of the applied label.
 - Attempt to open the file in a viewer that supports labeling or protection (Office or Adobe Reader)
+
+Authentication runs in-process through the framework-dependent `MipAuth.Managed`
+.NET 8 component. The native executable hosts .NET once through the official
+`nethost`/`hostfxr` APIs. MSAL first checks its in-process account cache for an
+account matching the configured username, then opens the system browser when
+interactive authentication is required. Claims challenges from the MIP SDK are
+forwarded to both silent and interactive acquisition.
+
+Before MSAL runs, the managed component accepts only HTTPS authority and MIP
+resource URLs on their default port. Authority hosts are exact Microsoft
+identity endpoints; resources are exact MIP service hosts or required
+`*.aadrm.com` tenant hosts. User information, query strings, fragments, escaped
+path components, and unexpected paths are rejected. Scopes are normalized from
+the validated resource origin to `/.default`.
+
+## Troubleshooting
+
+If authentication fails, ensure that:
+- the .NET 8 runtime is installed.
+- `MipAuth.Managed.dll`, its `.deps.json`/`.runtimeconfig.json`, managed
+  dependencies, and `nethost.dll` are beside the native executable. The
+  solution build copies these files automatically.
+- the app registration is configured as a public client with the native redirect URI shown above.
 
 ## Resources
 
