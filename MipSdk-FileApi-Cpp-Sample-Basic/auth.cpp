@@ -48,6 +48,7 @@ using std::string;
 namespace {
 	constexpr uint32_t kAuthRequestVersion = 1;
 	constexpr size_t kResultBufferBytes = 64 * 1024;
+	constexpr int kHostApiBufferTooSmall = static_cast<int>(0x80008098u);
 
 	struct NativeAuthRequest final {
 		uint32_t version;
@@ -120,7 +121,7 @@ namespace {
 				hostfxrPath.data(),
 				&hostfxrPathSize,
 				nullptr);
-			if (pathResult != 0 && hostfxrPathSize > hostfxrPath.size()) {
+			if (pathResult == kHostApiBufferTooSmall && hostfxrPathSize > hostfxrPath.size()) {
 				hostfxrPath.resize(hostfxrPathSize);
 				hostfxrPathSize = hostfxrPath.size();
 				pathResult = get_hostfxr_path(
