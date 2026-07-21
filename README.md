@@ -103,11 +103,9 @@ account matching the configured username, then opens the system browser when
 interactive authentication is required. Claims challenges from the MIP SDK are
 forwarded to both silent and interactive acquisition.
 
-Before MSAL runs, the managed component accepts only HTTPS authority and MIP
-resource URLs on their default port. Authority hosts are exact Microsoft
-identity endpoints; resources are exact MIP service hosts or required
-`*.aadrm.com` tenant hosts. User information, query strings, fragments, escaped
-path components, and unexpected paths are rejected. Scopes are normalized from
+Before MSAL runs, the managed component validates the request layout and UTF-8 inputs, then normalizes the resource URL into a `/.default` scope.
+
+The authority and resource URLs are passed through from the MIP SDK OAuth2 challenge; ensure they are HTTPS endpoints appropriate for your tenant and environment.
 the validated resource origin to `/.default`.
 
 ## Troubleshooting
