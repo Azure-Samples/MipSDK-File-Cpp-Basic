@@ -103,10 +103,10 @@ account matching the configured username, then opens the system browser when
 interactive authentication is required. Claims challenges from the MIP SDK are
 forwarded to both silent and interactive acquisition.
 
-Before MSAL runs, the managed component validates the request layout and UTF-8 inputs, then normalizes the resource URL into a `/.default` scope.
-
-The authority and resource URLs are passed through from the MIP SDK OAuth2 challenge; ensure they are HTTPS endpoints appropriate for your tenant and environment.
-the validated resource origin to `/.default`.
+The auth delegate passes authority/resource/claims values through from the MIP
+SDK OAuth challenge instead of hard-coding endpoints. The managed component
+normalizes the resource into a `/.default` MSAL scope and uses MSAL silent
+acquisition first, then interactive browser sign-in when needed.
 
 ## Troubleshooting
 

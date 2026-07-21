@@ -62,13 +62,14 @@ namespace {
 			sample::auth::AcquireToken(
 				"user@example.com",
 				"00000000-0000-0000-0000-000000000000",
-				"https://api.aadrm.com",
-				"http://login.microsoftonline.com/organizations",
+				"",
+				"https://login.microsoftonline.com/organizations",
 				"");
 		}
+		catch (const std::runtime_error& error) {
 			const std::string message = error.what();
 			return !message.empty()
-				&& message.find("tenant domain") != std::string::npos
+				&& message.find("Resource") != std::string::npos
 				&& message.find_first_of("\r\n") == std::string::npos
 				? 0
 				: 2;
