@@ -46,7 +46,7 @@ internal static class TokenAcquirer
                 }
 
                 AuthenticationResult result = await silent.ExecuteAsync().ConfigureAwait(false);
-                return result.AccessToken;
+                return ValidateResultScope(result, scope);
             }
             catch (MsalUiRequiredException)
             {
@@ -64,6 +64,21 @@ internal static class TokenAcquirer
 
         AuthenticationResult interactiveResult =
             await interactive.ExecuteAsync().ConfigureAwait(false);
-        return interactiveResult.AccessToken;
+        return ValidateResultScope(interactiveResult, scope);
+    }
+
+    private static string ValidateResultScope(AuthenticationResult result, string expectedScope)
+    {
+        if (string.IsNullOrEmpty(result.AccessToken)
+            || result.Scopes is null
+            || !result.Scopes.Any(scope =>
+                string.Equals(scope, expectedScope, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new MsalException(
+                "invalid_access_token_scope",
+                "Authentication returned a token for an unexpected resource scope.");
+        }
+
+        return result.AccessToken;
     }
 }

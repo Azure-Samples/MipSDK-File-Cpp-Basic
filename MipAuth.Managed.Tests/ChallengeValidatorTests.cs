@@ -16,10 +16,6 @@ public sealed class ChallengeValidatorTests
         "https://login.microsoftonline.com/organizations",
         "user@contoso.com",
         "https://login.microsoftonline.com/contoso.com")]
-    [InlineData(
-        "https://login.microsoftonline.us/tenant.onmicrosoft.com/",
-        "user@ignored.example",
-        "https://login.microsoftonline.us/tenant.onmicrosoft.com")]
     public void NormalizeAuthorityAcceptsSupportedAuthorities(
         string value,
         string username,
@@ -35,6 +31,7 @@ public sealed class ChallengeValidatorTests
     [InlineData("https://login.microsoftonline.com.evil.example/organizations")]
     [InlineData("https://user@login.microsoftonline.com/organizations")]
     [InlineData("https://login.microsoftonline.com/organizations?x=1")]
+    [InlineData("https://login.microsoftonline.us/organizations")]
     public void NormalizeAuthorityRejectsMalformedOrUnsupportedAuthorities(string value) =>
         Assert.Throws<ArgumentException>(() =>
             ChallengeValidator.NormalizeAuthority(value, "user@contoso.com"));
@@ -50,10 +47,15 @@ public sealed class ChallengeValidatorTests
                 username));
 
     [Theory]
+    [InlineData("https://aadrm.com", "https://aadrm.com/.default")]
     [InlineData("https://api.aadrm.com", "https://api.aadrm.com/.default")]
     [InlineData(
-        "https://tenant.rms.eu.aadrm.com/",
-        "https://tenant.rms.eu.aadrm.com/.default")]
+        "https://dataservice.protection.outlook.com",
+        "https://dataservice.protection.outlook.com/.default")]
+    [InlineData("https://substrate.office.com", "https://substrate.office.com/.default")]
+    [InlineData(
+        "https://syncservice.o365syncservice.com/",
+        "https://syncservice.o365syncservice.com/.default")]
     [InlineData(
         "https://syncservice.o365syncservice.com",
         "https://syncservice.o365syncservice.com/.default")]
@@ -62,7 +64,10 @@ public sealed class ChallengeValidatorTests
 
     [Theory]
     [InlineData("http://api.aadrm.com")]
-    [InlineData("https://aadrm.com")]
+    [InlineData("https://tenant.rms.eu.aadrm.com")]
+    [InlineData("https://api.aadrm.cn")]
+    [InlineData("https://api.aadrm.us")]
+    [InlineData("https://protection.outlook.com")]
     [InlineData("https://api.aadrm.com/path")]
     [InlineData("https://bad..aadrm.com")]
     [InlineData("https://api.aadrm.com.evil.example")]

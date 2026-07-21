@@ -13,24 +13,17 @@ internal static partial class ChallengeValidator
     private static readonly HashSet<string> SupportedAuthorityHosts =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "login.chinacloudapi.cn",
             "login.microsoftonline.com",
-            "login.microsoftonline.de",
-            "login.microsoftonline.us",
-            "login.partner.microsoftonline.cn",
-            "login.usgovcloudapi.net",
-            "login.windows.net",
         };
 
     private static readonly HashSet<string> SupportedResourceHosts =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "api.aadrm.cn",
+            "aadrm.com",
             "api.aadrm.com",
-            "api.aadrm.us",
-            "dataservice.protection.outlook.com",
-            "protection.outlook.com",
             "syncservice.o365syncservice.com",
+            "dataservice.protection.outlook.com",
+            "substrate.office.com",
         };
 
     [GeneratedRegex(@"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,253}[A-Za-z0-9])?$",
@@ -79,12 +72,9 @@ internal static partial class ChallengeValidator
     {
         Uri uri = ParseHttpsUri(resource, "Resource");
         string host = uri.IdnHost.ToLowerInvariant();
-        bool isAadrmSubdomain =
-            host.EndsWith(".aadrm.com", StringComparison.OrdinalIgnoreCase)
-            && !host.Equals("aadrm.com", StringComparison.OrdinalIgnoreCase);
-
-        if (!SupportedResourceHosts.Contains(host) && !isAadrmSubdomain)
+        if (!SupportedResourceHosts.Contains(host))
         {
+            Console.Error.WriteLine($"[MipAuth.Managed] Rejected resource host: '{host}'.");
             throw new ArgumentException("Resource host is not supported.");
         }
 

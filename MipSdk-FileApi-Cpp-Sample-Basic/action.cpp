@@ -53,6 +53,17 @@ using mip::FileHandler;
 
 namespace sample {
 	namespace file {
+		namespace {
+			std::shared_ptr<mip::Label> ResolveParentLabel(const std::shared_ptr<mip::Label>& label)
+			{
+				return label;
+			}
+
+			std::shared_ptr<mip::Label> ResolveParentLabel(const std::weak_ptr<mip::Label>& label)
+			{
+				return label.lock();
+			}
+		}
 
 		// Constructor accepts mip::ApplicationInfo object and uses it to initialize AuthDelegateImpl.
 		// Specifically, AuthDelegateInfo uses mAppInfo.ApplicationId for Microsoft Entra client_id value.
@@ -212,20 +223,27 @@ namespace sample {
 			// Output results
 			if (nullptr != label)
 			{
+				auto currentLabel = label->GetLabel();
+				if (nullptr == currentLabel)
+				{
+					cout << "No label found." << endl;
+					return;
+				}
+
 				// Attempt to fetch parent label.
-				auto parentLabel = std::shared_ptr<mip::Label>(label->GetLabel()->GetParent());
+				auto parentLabel = ResolveParentLabel(currentLabel->GetParent());
 				
 				// If parent exists, output parent \ child.
 				if (nullptr != parentLabel)
 				{										
-					cout << "Name: " + parentLabel->GetName() + "\\" + label->GetLabel()->GetName() << endl;
-					cout << "Id: " + label->GetLabel()->GetId() << endl;
+					cout << "Name: " + parentLabel->GetName() + "\\" + currentLabel->GetName() << endl;
+					cout << "Id: " + currentLabel->GetId() << endl;
 				}
 				// Else, output label info
 				else
 				{
-					cout << "Name: " + label->GetLabel()->GetName() << endl;
-					cout << "Id: " + label->GetLabel()->GetId() << endl;
+					cout << "Name: " + currentLabel->GetName() << endl;
+					cout << "Id: " + currentLabel->GetId() << endl;
 				}
 			}
 			else
