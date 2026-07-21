@@ -66,10 +66,9 @@ namespace {
 				"http://login.microsoftonline.com/organizations",
 				"");
 		}
-		catch (const std::runtime_error& error) {
 			const std::string message = error.what();
 			return !message.empty()
-				&& message.find("HTTPS") != std::string::npos
+				&& message.find("tenant domain") != std::string::npos
 				&& message.find_first_of("\r\n") == std::string::npos
 				? 0
 				: 2;
