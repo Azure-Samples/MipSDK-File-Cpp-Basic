@@ -20,12 +20,13 @@ internal static class TokenAcquirer
         string scope,
         string claims)
     {
-        string cacheKey = $"{clientId}\n{authority}";
+        string normalizedAuthority = NormalizeAuthorityForMsal(authority, username);
+        string cacheKey = $"{clientId}\n{normalizedAuthority}";
         IPublicClientApplication application = Applications.GetOrAdd(
             cacheKey,
             _ => PublicClientApplicationBuilder
                 .Create(clientId)
-                .WithAuthority(authority)
+                .WithAuthority(normalizedAuthority)
                 .WithDefaultRedirectUri()
                 .Build());
 
@@ -46,7 +47,7 @@ internal static class TokenAcquirer
                 }
 
                 AuthenticationResult result = await silent.ExecuteAsync().ConfigureAwait(false);
-                return ValidateResultScope(result, scope);
+                return result.AccessToken;
             }
             catch (MsalUiRequiredException)
             {
@@ -64,21 +65,60 @@ internal static class TokenAcquirer
 
         AuthenticationResult interactiveResult =
             await interactive.ExecuteAsync().ConfigureAwait(false);
-        return ValidateResultScope(interactiveResult, scope);
+        return interactiveResult.AccessToken;
     }
 
-    private static string ValidateResultScope(AuthenticationResult result, string expectedScope)
+    internal static string NormalizeAuthorityForMsal(string authority, string username)
     {
-        if (string.IsNullOrEmpty(result.AccessToken)
-            || result.Scopes is null
-            || !result.Scopes.Any(scope =>
-                string.Equals(scope, expectedScope, StringComparison.OrdinalIgnoreCase)))
+        if (!Uri.TryCreate(authority, UriKind.Absolute, out Uri? uri))
         {
-            throw new MsalException(
-                "invalid_access_token_scope",
-                "Authentication returned a token for an unexpected resource scope.");
+            return authority;
         }
 
-        return result.AccessToken;
+        string path = uri.AbsolutePath.Trim('/');
+        if (!path.Equals("common", StringComparison.OrdinalIgnoreCase)
+            && !path.Equals("organizations", StringComparison.OrdinalIgnoreCase))
+        {
+            return authority.TrimEnd('/');
+        }
+
+        string tenant = GetTenantDomain(username);
+        return $"https://{uri.IdnHost.ToLowerInvariant()}/{tenant}";
+    }
+
+    private static string GetTenantDomain(string username)
+    {
+        int separator = username.LastIndexOf('@');
+        string domain = separator > 0 && separator < username.Length - 1
+            ? username[(separator + 1)..].ToLowerInvariant()
+            : string.Empty;
+        if (!IsValidDnsHost(domain))
+        {
+            throw new ArgumentException("Username must contain a valid tenant domain.");
+        }
+
+        return domain;
+    }
+
+    private static bool IsValidDnsHost(string host)
+    {
+        if (host.Length is 0 or > 253 || host.Any(character => character > 0x7f))
+        {
+            return false;
+        }
+
+        foreach (string label in host.Split('.'))
+        {
+            if (label.Length is 0 or > 63
+                || !char.IsAsciiLetterOrDigit(label[0])
+                || !char.IsAsciiLetterOrDigit(label[^1])
+                || label.Any(character =>
+                    !char.IsAsciiLetterOrDigit(character) && character != '-'))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

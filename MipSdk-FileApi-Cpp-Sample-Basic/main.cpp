@@ -92,7 +92,7 @@ int RunSample(int argc, char* argv[])
 	// Create the mip::ApplicationInfo object.
 	// Client ID should be the client ID registered in Microsoft Entra ID for your custom application.
 	// Friendly Name should be the name of the application as it should appear in reports.
-	mip::ApplicationInfo appInfo{ "7fb4841b-44d7-4c59-952b-14a5a0bdf174", "MIP SDK File Sample Quick Start for C++", "1.18.0" };
+	mip::ApplicationInfo appInfo{ "YOUR CLIENT ID", "MIP SDK File Sample Quick Start for C++", "1.18.0" };
 	
 	// All actions for this tutorial project are implemented in samples::file::Action
 	// Source files are Action.h/cpp.
@@ -100,7 +100,7 @@ int RunSample(int argc, char* argv[])
 	// Action's constructor takes in the mip::ApplicationInfo object and uses the client ID for auth.
 	// Username is used for engine identity and as a login hint for browser-based authentication.
 	// Final param enables or disable audit event generation.
-	Action action = Action(appInfo, "tommos@zavasolutions.onmicrosoft.com", true);
+	Action action = Action(appInfo, "YOUR USER UPN", true);
 
 	// Call action.ListLabels() to display all available labels, then pause.
 	action.ListLabels();	

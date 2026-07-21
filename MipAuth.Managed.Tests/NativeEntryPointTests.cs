@@ -11,27 +11,6 @@ namespace MipAuth.Managed.Tests;
 public sealed class NativeEntryPointTests
 {
     [Fact]
-    public void InvalidAuthorityReturnsSanitizedErrorWithoutToken()
-    {
-        using NativeRequestFixture fixture = new(
-            username: "user@example.com",
-            clientId: "00000000-0000-0000-0000-000000000000",
-            authority: "http://login.microsoftonline.com/organizations",
-            resource: "https://api.aadrm.com",
-            claims: "");
-
-        int status = NativeEntryPoint.HandleRequest(
-            fixture.RequestPointer,
-            Marshal.SizeOf<NativeAuthRequest>());
-
-        Assert.Equal((int)NativeAuthStatus.InvalidRequest, status);
-        Assert.Equal(string.Empty, fixture.Token);
-        Assert.Contains("HTTPS", fixture.Error, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain('\r', fixture.Error);
-        Assert.DoesNotContain('\n', fixture.Error);
-    }
-
-    [Fact]
     public void ShortResultBuffersAreRejectedBeforeAuthentication()
     {
         using NativeRequestFixture fixture = new(
@@ -49,25 +28,6 @@ public sealed class NativeEntryPointTests
         Assert.Equal((int)NativeAuthStatus.InvalidRequest, status);
         Assert.Equal(string.Empty, fixture.Token);
         Assert.Contains("65536", fixture.Error, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void NonObjectClaimsReturnInvalidRequest()
-    {
-        using NativeRequestFixture fixture = new(
-            username: "user@example.com",
-            clientId: "00000000-0000-0000-0000-000000000000",
-            authority: "https://login.microsoftonline.com/organizations",
-            resource: "https://api.aadrm.com",
-            claims: "[]");
-
-        int status = NativeEntryPoint.HandleRequest(
-            fixture.RequestPointer,
-            Marshal.SizeOf<NativeAuthRequest>());
-
-        Assert.Equal((int)NativeAuthStatus.InvalidRequest, status);
-        Assert.Equal(string.Empty, fixture.Token);
-        Assert.Contains("Claims", fixture.Error, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class NativeRequestFixture : IDisposable

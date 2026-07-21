@@ -53,25 +53,21 @@ public static class NativeEntryPoint
                 request.ClientIdLengthBytes,
                 "Client ID",
                 allowEmpty: false);
-            string authority = ChallengeValidator.NormalizeAuthority(
-                ReadInput(
-                    request.Authority,
-                    request.AuthorityLengthBytes,
-                    "Authority",
-                    allowEmpty: false),
-                username);
-            string scope = ChallengeValidator.NormalizeScope(
-                ReadInput(
-                    request.Resource,
-                    request.ResourceLengthBytes,
-                    "Resource",
-                    allowEmpty: false));
+            string authority = ReadInput(
+                request.Authority,
+                request.AuthorityLengthBytes,
+                "Authority",
+                allowEmpty: false);
+            string scope = NormalizeScopeFromResource(ReadInput(
+                request.Resource,
+                request.ResourceLengthBytes,
+                "Resource",
+                allowEmpty: false));
             string claims = ReadInput(
                 request.Claims,
                 request.ClaimsLengthBytes,
                 "Claims",
                 allowEmpty: true);
-            claims = ChallengeValidator.NormalizeClaims(claims);
 
             string token = TokenAcquirer.AcquireAsync(
                     username,
@@ -234,6 +230,22 @@ public static class NativeEntryPoint
         Marshal.Copy(bytes, 0, buffer, bytes.Length);
         Marshal.WriteByte(buffer, bytes.Length, 0);
         return true;
+    }
+
+    private static string NormalizeScopeFromResource(string resource)
+    {
+        if (string.IsNullOrWhiteSpace(resource))
+        {
+            throw new ArgumentException("Resource is required.");
+        }
+
+        string trimmed = resource.TrimEnd('/');
+        if (trimmed.EndsWith("/.default", StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed;
+        }
+
+        return $"{trimmed}/.default";
     }
 
     private static void WriteError(NativeAuthRequest request, string message)

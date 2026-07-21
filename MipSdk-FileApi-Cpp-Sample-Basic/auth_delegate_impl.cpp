@@ -57,6 +57,7 @@ namespace sample {
 			OAuth2Token& token) {
 
 			try {
+				// Always pass challenge values through from the SDK. Do not hard-code resource/authority.
 				string accessToken = sample::auth::AcquireToken(
 					mUserName,
 					mApplicationInfo.applicationId,
