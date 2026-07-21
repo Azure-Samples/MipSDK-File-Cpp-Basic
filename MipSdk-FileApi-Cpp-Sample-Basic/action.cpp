@@ -53,18 +53,27 @@ using mip::FileHandler;
 
 namespace sample {
 	namespace file {
+		namespace {
+			std::shared_ptr<mip::Label> ResolveParentLabel(const std::shared_ptr<mip::Label>& label)
+			{
+				return label;
+			}
+
+			std::shared_ptr<mip::Label> ResolveParentLabel(const std::weak_ptr<mip::Label>& label)
+			{
+				return label.lock();
+			}
+		}
 
 		// Constructor accepts mip::ApplicationInfo object and uses it to initialize AuthDelegateImpl.
-		// Specifically, AuthDelegateInfo uses mAppInfo.ApplicationId for AAD client_id value.		
+		// Specifically, AuthDelegateInfo uses mAppInfo.ApplicationId for Microsoft Entra client_id value.
 		Action::Action(const mip::ApplicationInfo appInfo,
 			const std::string& username,
-			const std::string& password,
 			const bool generateAuditEvents)
 			: mAppInfo(appInfo),
 			mUsername(username),
-			mPassword(password),
 			mGenerateAuditEvents(generateAuditEvents) {
-			mAuthDelegate = std::make_shared<sample::auth::AuthDelegateImpl>(mAppInfo, mUsername, mPassword);				
+			mAuthDelegate = std::make_shared<sample::auth::AuthDelegateImpl>(mAppInfo, mUsername);
 		}
 
 		// Implement destructor to null MIPContext, profile and engine references.
@@ -72,7 +81,10 @@ namespace sample {
 		{			
 			mEngine = nullptr;
 			mProfile = nullptr;
-			mMipContext->ShutDown();
+			if (mMipContext)
+			{
+				mMipContext->ShutDown();
+			}
 			mMipContext = nullptr;
 		}
 
@@ -84,7 +96,8 @@ namespace sample {
 			std::shared_ptr<mip::MipConfiguration> mipConfiguration = std::make_shared<mip::MipConfiguration>(mAppInfo,
 																												"mip_data",
 																												mip::LogLevel::Trace,
-																												false);
+																												false,
+																												mip::CacheStorageType::OnDiskEncrypted);
 
 			// This section can be uncommented to enable CBC mode publishing for testing. 			
 			//std::map<mip::FlightingFeature, bool> featureSettings = std::map<mip::FlightingFeature, bool>();
@@ -166,6 +179,7 @@ namespace sample {
 
 		// Function recursively lists all labels available for a user to	std::cout.
 		void Action::ListLabels() {
+			cout << "Loading labels from tenant..." << endl;
 
 			// If mEngine hasn't been set, call AddNewFileEngine() to load the engine.
 			if (!mEngine) {
@@ -174,6 +188,10 @@ namespace sample {
 
 			// Use mip::FileEngine to list all labels
 			auto labels = mEngine->ListSensitivityLabels();
+			if (labels.empty()) {
+				cout << "No labels found." << endl;
+				return;
+			}
 
 			// Iterate through each label, first listing details
 			for (const auto& label : labels) {
@@ -205,20 +223,27 @@ namespace sample {
 			// Output results
 			if (nullptr != label)
 			{
+				auto currentLabel = label->GetLabel();
+				if (nullptr == currentLabel)
+				{
+					cout << "No label found." << endl;
+					return;
+				}
+
 				// Attempt to fetch parent label.
-				auto parentLabel = std::shared_ptr<mip::Label>(label->GetLabel()->GetParent());
+				auto parentLabel = ResolveParentLabel(currentLabel->GetParent());
 				
 				// If parent exists, output parent \ child.
 				if (nullptr != parentLabel)
 				{										
-					cout << "Name: " + parentLabel->GetName() + "\\" + label->GetLabel()->GetName() << endl;
-					cout << "Id: " + label->GetLabel()->GetId() << endl;
+					cout << "Name: " + parentLabel->GetName() + "\\" + currentLabel->GetName() << endl;
+					cout << "Id: " + currentLabel->GetId() << endl;
 				}
 				// Else, output label info
 				else
 				{
-					cout << "Name: " + label->GetLabel()->GetName() << endl;
-					cout << "Id: " + label->GetLabel()->GetId() << endl;
+					cout << "Name: " + currentLabel->GetName() << endl;
+					cout << "Id: " + currentLabel->GetId() << endl;
 				}
 			}
 			else

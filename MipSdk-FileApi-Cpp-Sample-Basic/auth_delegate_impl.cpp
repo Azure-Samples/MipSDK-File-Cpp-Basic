@@ -1,4 +1,4 @@
-﻿/**
+/**
 *
 * Copyright (c) Microsoft Corporation.
 * All rights reserved.
@@ -29,6 +29,7 @@
 #include "auth_delegate_impl.h"
 #include "auth.h"
 
+#include <iostream>
 #include <stdexcept>
 
 using std::runtime_error;
@@ -40,26 +41,40 @@ namespace sample {
 		AuthDelegateImpl::AuthDelegateImpl(
 			const mip::ApplicationInfo& applicationInfo)
 			: mApplicationInfo(applicationInfo) {
-			}
+		}
 
 		AuthDelegateImpl::AuthDelegateImpl(
 			const mip::ApplicationInfo& applicationInfo,
-			const std::string& username,
-			const std::string& password)
+			const std::string& username)
 			: mApplicationInfo(applicationInfo),
-			  mUserName(username),
-			  mPassword(password) {
+			mUserName(username) {
 		}
-			
+
 		bool AuthDelegateImpl::AcquireOAuth2Token(
 			const mip::Identity& /*identity*/,
 			const OAuth2Challenge& challenge,
+			const std::shared_ptr<void>& /*context*/,
 			OAuth2Token& token) {
-			
-			//call our AcquireToken function, passing in username, password, clientId, and getting the resource/authority from the OAuth2Challenge object
-			string accessToken = sample::auth::AcquireToken(mUserName, mPassword, mApplicationInfo.applicationId, challenge.GetResource(), challenge.GetAuthority());
-			token.SetAccessToken(accessToken);
-			return true;
+
+			try {
+				// Always pass challenge values through from the SDK. Do not hard-code resource/authority.
+				string accessToken = sample::auth::AcquireToken(
+					mUserName,
+					mApplicationInfo.applicationId,
+					challenge.GetResource(),
+					challenge.GetAuthority(),
+					challenge.GetClaims());
+				token.SetAccessToken(accessToken);
+				return true;
+			}
+			catch (const std::exception& error) {
+				std::cerr << "Authentication failed: " << error.what() << std::endl;
+				return false;
+			}
+			catch (...) {
+				std::cerr << "Authentication failed." << std::endl;
+				return false;
+			}
 		}
 
 	} // namespace sample

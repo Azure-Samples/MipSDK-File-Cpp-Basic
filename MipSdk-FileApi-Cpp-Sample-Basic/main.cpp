@@ -30,9 +30,11 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 
 
 #include "action.h"
+#include "auth.h"
 #include "mip/common_types.h"
 #include "utils.h"
 
@@ -46,37 +48,72 @@ using std::endl;
 
 using sample::file::Action;
 
-int main()
+namespace {
+	void PauseForInput(const std::string& message)
+	{
+		std::cout << message << std::flush;
+		std::string ignored;
+		std::getline(std::cin, ignored);
+	}
+
+	int RunManagedAuthHostSmokeTest()
+	{
+		try {
+			sample::auth::AcquireToken(
+				"user@example.com",
+				"00000000-0000-0000-0000-000000000000",
+				"",
+				"https://login.microsoftonline.com/organizations",
+				"");
+		}
+		catch (const std::runtime_error& error) {
+			const std::string message = error.what();
+			return !message.empty()
+				&& message.find("Resource") != std::string::npos
+				&& message.find_first_of("\r\n") == std::string::npos
+				? 0
+				: 2;
+		}
+
+		return 3;
+	}
+}
+
+int RunSample(int argc, char* argv[])
 {
+	if (argc == 2 && std::string(argv[1]) == "--auth-host-smoke") {
+		return RunManagedAuthHostSmokeTest();
+	}
+
 	// Local variables to store target file and the label that will be applied to the file.
 	string filePath;
 	string labelToApply;		
 
-	// Create the mip::ApplicationInfo object. 
-	// Client ID should be the client ID registered in Azure AD for your custom application.
+	// Create the mip::ApplicationInfo object.
+	// Client ID should be the client ID registered in Microsoft Entra ID for your custom application.
 	// Friendly Name should be the name of the application as it should appear in reports.
-	mip::ApplicationInfo appInfo{ "YOUR CLIENT ID", "MIP SDK File Sample Quick Start for C++", "1.13.00" };
+	mip::ApplicationInfo appInfo{ "YOUR CLIENT ID", "MIP SDK File Sample Quick Start for C++", "1.18.0" };
 	
 	// All actions for this tutorial project are implemented in samples::file::Action
 	// Source files are Action.h/cpp.
 	// "File" was chosen because this example is specifically for the MIP SDK File API. 
 	// Action's constructor takes in the mip::ApplicationInfo object and uses the client ID for auth.
-	// Username and password are required in this sample as the oauth2 token is obtained via Python script and MSAL auth.
-	// Final param enables or disable audit event generation.
-	Action action = Action(appInfo, "YOUR TEST USERNAME", "YOUR TEST PASSWORD", true);
+	// Username is used for engine identity and as a login hint for browser-based authentication.
+	// Final param enables or disables audit event generation.
+	Action action = Action(appInfo, "YOUR USER UPN", true);
 
 	// Call action.ListLabels() to display all available labels, then pause.
 	action.ListLabels();	
-	system("pause");
+	PauseForInput("Press Enter to continue...");
 	
 	// Prompt the user to copy the Label ID from a displayed label. This will be stored then applied later to a file.
 	cout << "Copy a label ID from above to apply to a new file." << endl;
 	cout << "Label ID: ";
-	cin >> labelToApply;
+	std::getline(cin >> std::ws, labelToApply);
 	
 	// Prompt the user to enter a file. A labeled copy of this file will be created.
 	cout << "Enter a file path for the input file: ";
-	cin >> filePath;
+	std::getline(cin >> std::ws, filePath);
 	
 	// Show action plan
 	cout << "Applying Label ID " + labelToApply + " to " + filePath << endl;
@@ -88,15 +125,28 @@ int main()
 	// Justification is required only when downgrading the label. Justification examples will be shown in later samples.
 	action.SetLabel(filePath, outputFileName, labelToApply);
 	
-	system("pause");
+	PauseForInput("Press Enter to continue...");
 	cout << endl << endl;
 
 	// Read the label from the labeled file. 
 	action.ReadLabel(outputFileName);			
 	
-	system("pause");
+	PauseForInput("Press Enter to finish...");
 		
 	return 0;
 }
 
-
+int main(int argc, char* argv[])
+{
+	try {
+		return RunSample(argc, argv);
+	}
+	catch (const std::exception& error) {
+		std::cerr << "Sample failed: " << error.what() << std::endl;
+		return 1;
+	}
+	catch (...) {
+		std::cerr << "Sample failed." << std::endl;
+		return 1;
+	}
+}
