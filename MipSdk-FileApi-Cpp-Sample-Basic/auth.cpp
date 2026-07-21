@@ -122,6 +122,7 @@ namespace {
 				nullptr);
 			if (pathResult != 0 && hostfxrPathSize > hostfxrPath.size()) {
 				hostfxrPath.resize(hostfxrPathSize);
+				hostfxrPathSize = hostfxrPath.size();
 				pathResult = get_hostfxr_path(
 					hostfxrPath.data(),
 					&hostfxrPathSize,
