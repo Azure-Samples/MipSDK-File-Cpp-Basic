@@ -99,7 +99,7 @@ int RunSample(int argc, char* argv[])
 	// "File" was chosen because this example is specifically for the MIP SDK File API. 
 	// Action's constructor takes in the mip::ApplicationInfo object and uses the client ID for auth.
 	// Username is used for engine identity and as a login hint for browser-based authentication.
-	// Final param enables or disable audit event generation.
+	// Final param enables or disables audit event generation.
 	Action action = Action(appInfo, "YOUR USER UPN", true);
 
 	// Call action.ListLabels() to display all available labels, then pause.

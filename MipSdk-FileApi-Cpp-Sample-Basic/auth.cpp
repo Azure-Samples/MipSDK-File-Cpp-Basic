@@ -114,12 +114,19 @@ namespace {
 	class ManagedAuthHost final {
 	public:
 		ManagedAuthHost() {
-			std::array<wchar_t, 4096> hostfxrPath{};
+			std::vector<wchar_t> hostfxrPath(4096);
 			size_t hostfxrPathSize = hostfxrPath.size();
-			const int pathResult = get_hostfxr_path(
+			int pathResult = get_hostfxr_path(
 				hostfxrPath.data(),
 				&hostfxrPathSize,
 				nullptr);
+			if (pathResult != 0 && hostfxrPathSize > hostfxrPath.size()) {
+				hostfxrPath.resize(hostfxrPathSize);
+				pathResult = get_hostfxr_path(
+					hostfxrPath.data(),
+					&hostfxrPathSize,
+					nullptr);
+			}
 			if (pathResult != 0) {
 				throw runtime_error("Unable to locate the installed .NET 8 host.");
 			}

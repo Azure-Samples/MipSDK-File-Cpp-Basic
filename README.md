@@ -84,7 +84,7 @@ The **Application registration** screen should now be displaying your new applic
 
 1. Open up **main.cpp**.
 2. Replace **YOUR CLIENT ID** with the client ID copied from the app registration.
-3. Replace **YOUR TEST USERNAME** with a test user identifier. This value is used as the engine identity and as an MSAL login hint.
+3. Replace **YOUR USER UPN** with a test user identifier. This value is used as the engine identity and as an MSAL login hint.
 
 ## Run the Sample
 
