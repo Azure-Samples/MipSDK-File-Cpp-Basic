@@ -59,6 +59,8 @@ namespace sample {
 				const std::string& outputfile, 
 				const std::string& labelId);
 			void ReadLabel(const std::string& filepath);// Read the label from specified file. Consent flow will trigger if file is protected.
+			void RemoveProtection(const std::string& filepath, // Remove protection (decrypt) from input file, writing the plaintext to outputfile.
+				const std::string& outputfile);
 			bool CommitChanges(							// Commit changes to file referred to by fileHandler, writing to outputFile
 				const std::shared_ptr<mip::FileHandler>& fileHandler, 
 				const std::string& outputFile);
