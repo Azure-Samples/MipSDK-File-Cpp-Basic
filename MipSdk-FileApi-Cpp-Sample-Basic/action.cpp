@@ -253,6 +253,50 @@ namespace sample {
 		}
 
 
+		// Removes protection (decrypts) the file at filepath and writes the plaintext to outputfile.
+		// Before removing protection, the caller MUST verify the current identity actually has the
+		// rights to do so - see the "Remove protection" section of
+		// https://learn.microsoft.com/en-us/information-protection/develop/concept-handler-file-cpp.
+		// Failing to perform this access check can result in data leakage.
+		void Action::RemoveProtection(const std::string& filepath, const std::string& outputfile)
+		{
+			cout << "Attempting to remove protection from file." << endl;
+
+			// Call private CreateFileHandler function, passing in file path.
+			auto handler = CreateFileHandler(filepath);
+
+			// If the file isn't protected at all, there's nothing to remove.
+			if (nullptr == handler->GetProtection())
+			{
+				cout << "File is not protected - nothing to remove." << endl;
+				return;
+			}
+
+			// Per the MIP SDK docs, callers must validate that the current identity has the Export
+			// or Owner right before calling RemoveProtection() - this validation is the
+			// application's responsibility, not something the SDK enforces for you.
+			const bool canExport = handler->GetProtection()->AccessCheck(mip::rights::Export());
+			const bool canOwn = handler->GetProtection()->AccessCheck(mip::rights::Owner());
+			if (!canExport && !canOwn)
+			{
+				cout << "Current identity has neither Export nor Owner rights on this file - "
+					"protection was NOT removed." << endl;
+				return;
+			}
+
+			// Remove protection, then reuse Action::CommitChanges to write the plaintext output,
+			// exactly the same pattern used by SetLabel() above.
+			handler->RemoveProtection();
+			bool result = CommitChanges(handler, outputfile);
+
+			if (result) {
+				cout << "Protection removed: " + outputfile << endl;
+			}
+			else {
+				cout << "Failed to remove protection: " + outputfile << endl;
+			}
+		}
+
 		// Implements the code to assign a label to a file
 		// Creates a file handler for filepath, sets the label with labelId, and writes the result to outputfile
 		void Action::SetLabel(const std::string & filepath, const std::string& outputfile, const std::string & labelId)

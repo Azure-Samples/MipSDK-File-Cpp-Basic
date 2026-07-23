@@ -131,6 +131,14 @@ int RunSample(int argc, char* argv[])
 	// Read the label from the labeled file. 
 	action.ReadLabel(outputFileName);			
 	
+	PauseForInput("Press Enter to continue...");
+	cout << endl << endl;
+
+	// Demonstrate removing protection (decrypting) from the labeled file, if the label applied
+	// protection and the current identity has the rights to remove it.
+	string decryptedFileName = sample::utils::GetOutputFileNameModified(outputFileName, "_decrypted");
+	action.RemoveProtection(outputFileName, decryptedFileName);
+
 	PauseForInput("Press Enter to finish...");
 		
 	return 0;
